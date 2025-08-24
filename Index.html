@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Landscape Zombie Survival</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            overflow: hidden;
+            font-family: 'Courier New', monospace;
+            cursor: crosshair;
+        }
+
+        .game-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        /* Landscape Background */
+        .landscape {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, 
+                #87CEEB 0%, #B0E0E6 30%, #F0F8FF 60%, #98FB98 80%, #228B22 100%
+            );
+            transition: all 3s ease-in-out;
+            z-index: 1;
+        }
+
+        .landscape.sunset {
+            background: linear-gradient(180deg,
+                #FF6347 0%, #FF4500 20%, #FFD700 40%, #FFA500 60%, #32CD32 80%, #228B22 100%
+            );
+        }
+
+        .landscape.night {
+            background: linear-gradient(180deg,
+                #191970 0%, #483D8B 30%, #2F4F4F 60%, #006400 80%, #013220 100%
+            );
+        }
+
+        .landscape.storm {
+            background: linear-gradient(180deg,
+                #2F2F2F 0%, #696969 30%, #808080 60%, #556B2F 80%, #228B22 100%
+            );
+        }
+
+        /* Sun and Moon */
+        .sun {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle, #FFD700 0%, #FFA500 100%);
+            border-radius: 50%;
+            top: 10%;
+            right: 15%;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.4);
+            transition: all 2s ease-in-out;
+            z-index: 2;
+        }
+
+        .moon {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: radial-gradient(circle, #F5F5DC 0%, #E6E6FA 100%);
+            border-radius: 50%;
+            top: 8%;
+            right: 18%;
+            box-shadow: 0 0 20px rgba(245, 245, 220, 0.3);
+            opacity: 0;
+            transition: all 2s ease-in-out;
+            z-index: 2;
+        }
+
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 60%;
+            opacity: 0;
+            transition: opacity 2s ease-in-out;
+            z-index: 2;
+        }
+
+        .star {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 2s infinite alternate;
+        }
+
+        @keyframes twinkle {
+            0% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+
+        /* Mountains */
+        .mountains {
+            position: absolute;
+            bottom: 25%;
+            left: 0;
+            width: 100%;
+            height: 35%;
+            z-index: 2;
+        }
+
+        .mountain {
+            position: absolute;
+            bottom: 0;
+        }
+
+        .mountain1 {
+            width: 0;
+            height: 0;
+            border-left: 150px solid transparent;
+            border-right: 150px solid transparent;
+            border-bottom: 200px solid #696969;
+            left: 5%;
+        }
+
+        .mountain2 {
+            width: 0;
+            height: 0;
+            border-left: 120px solid transparent;
+            border-right: 120px solid transparent;
+            border-bottom: 160px solid #808080;
+            left: 25%;
+        }
+
+        .mountain3 {
+            width: 0;
+            height: 0;
+            border-left: 140px solid transparent;
+            border-right: 140px solid transparent;
+            border-bottom: 180px solid #778899;
+            left: 45%;
+        }
+
+        /* Trees */
+        .forest {
+            position: absolute;
+            bottom: 12%;
+            left: 0;
+            width: 100%;
+            height: 20%;
+            z-index: 3;
+        }
+
+        .tree {
+            position: absolute;
+            bottom: 0;
+        }
+
+        .tree-trunk {
+            width: 6px;
+            height: 25px;
+            background: #8B4513;
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .tree-leaves {
+            width: 0;
+            height: 0;
+            border-left: 15px solid transparent;
+            border-right: 15px solid transparent;
+            border-bottom: 35px solid #228B22;
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        /* River */
+        .river {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 12%;
+            background: linear-gradient(180deg, 
+                rgba(135, 206, 235, 0.6) 0%,
+                rgba(70, 130, 180, 0.8) 100%
+            );
+            clip-path: polygon(0 60%, 100% 40%, 100% 100%, 0% 100%);
+            z-index: 2;
+        }
+
+        /* Clouds */
+        .cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 25px;
+            animation: cloud-drift 15s linear infinite;
+            z-index: 2;
+        }
+
+        .cloud::before,
+        .cloud::after {
+            content: '';
+            position: absolute;
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 25px;
+        }
+
+        .cloud1 {
+            width: 60px;
+            height: 25px;
+            top: 15%;
+            left: -80px;
+        }
+
+        .cloud1::before {
+            width: 30px;
+            height: 30px;
+            top: -15px;
+            left: 10px;
+        }
+
+        .cloud1::after {
+            width: 35px;
+            height: 25px;
+            top: -8px;
+            right: 10px;
+        }
+
+        @keyframes cloud-drift {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(calc(100vw + 150px)); }
+        }
+
+        /* Weather Effects */
+        .weather-effect {
+            position: absolute;
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        .rain-drop {
+            width: 1px;
+            height: 8px;
+            background: linear-gradient(transparent, rgba(135, 206, 235, 0.8));
+            animation: rain-fall 0.8s linear infinite;
+        }
+
+        @keyframes rain-fall {
+            from { transform: translateY(-10px); }
+            to { transform: translateY(20px); }
+        }
+
+        .snow-flake {
+            width: 3px;
+            height: 3px;
+            background: white;
+            border-radius: 50%;
+            animation: snow-fall 3s linear infinite;
+        }
+
+        @keyframes snow-fall {
+            from { transform: translateY(-10px) rotate(0deg); }
+            to { transform: translateY(20px) rotate(360deg); }
+        }
+
+        /* Game Elements */
+        .player {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background: #4CAF50;
+            border: 2px solid #2E7D32;
+            border-radius: 50%;
+            z-index: 10;
+            box-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+            transition: all 0.1s;
+        }
+
+        .zombie {
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: #8B4513;
+            border: 2px solid #654321;
+            border-radius: 50%;
+            z-index: 9;
+            transition: all 0.2s;
+            box-shadow: 0 0 8px rgba(139, 69, 19, 0.6);
+        }
+
+        .zombie.frozen {
+            background: #ADD8E6;
+            border-color: #87CEEB;
+            animation: shiver 0.5s infinite;
+        }
+
+        .zombie.overheated {
+            background: #FF4500;
+            border-color: #FF6347;
+            animation: pant 1s infinite;
+        }
+
+        .zombie.wet {
+            background: #4682B4;
+            border-color: #5F9EA0;
+            animation: slip 0.3s infinite;
+        }
+
+        @keyframes shiver {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(1px); }
+        }
+
+        @keyframes pant {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(0.9); }
+        }
+
+        @keyframes slip {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(1deg); }
+            75% { transform: rotate(-1deg); }
+        }
+
+        .bullet {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: #FFD700;
+            border-radius: 50%;
+            z-index: 8;
+            box-shadow: 0 0 4px rgba(255, 215, 0, 0.8);
+        }
+
+        /* UI Elements */
+        .hud {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            z-index: 100;
+            backdrop-filter: blur(5px);
+        }
+
+        .climate-display {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            z-index: 100;
+            backdrop-filter: blur(5px);
+        }
+
+        .controls {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            z-index: 100;
+            backdrop-filter: blur(5px);
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 20px;
+            z-index: 200;
+            display: none;
+            backdrop-filter: blur(10px);
+        }
+
+        .game-over button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            margin-top: 15px;
+        }
+
+        .game-over button:hover {
+            background: #45a049;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container" id="gameContainer">
+        <!-- Landscape Background -->
+        <div class="landscape" id="landscape">
+            <div class="sun" id="sun"></div>
+            <div class="moon" id="moon"></div>
+            <div class="stars" id="stars"></div>
+            
+            <div class="cloud cloud1"></div>
+            
+            <div class="mountains">
+                <div class="mountain mountain1"></div>
+                <div class="mountain mountain2"></div>
+                <div class="mountain mountain3"></div>
+            </div>
+            
+            <div class="forest" id="forest"></div>
+            <div class="river"></div>
+        </div>
+
+        <!-- UI Elements -->
+        <div class="hud" id="hud">
+            <div>Health: <span id="health">100</span></div>
+            <div>Score: <span id="score">0</span></div>
+            <div>Zombies: <span id="zombieCount">0</span></div>
+            <div>Ammo: <span id="ammo">30</span></div>
+        </div>
+
+        <div class="climate-display" id="climateDisplay">
+            <div>Time: <span id="timeOfDay">Day</span></div>
+            <div>Weather: <span id="weather">Clear</span></div>
+            <div>Temperature: <span id="temperature">20°C</span></div>
+        </div>
+
+        <div class="controls">
+            WASD: Move | Mouse: Aim & Shoot | R: Reload
+        </div>
+
+        <!-- Game Elements -->
+        <div class="player" id="player"></div>
+        
+        <div class="game-over" id="gameOver">
+            <h2>Game Over!</h2>
+            <p>You survived in the wilderness!</p>
+            <p>Final Score: <span id="finalScore">0</span></p>
+            <button onclick="restartGame()">Survive Again</button>
+        </div>
+    </div>
+
+    <script>
+        class LandscapeZombieGame {
+            constructor() {
+                this.player = {
+                    x: window.innerWidth / 2,
+                    y: window.innerHeight - 150,
+                    health: 100,
+                    speed: 3
+                };
+                
+                this.landscape = {
+                    timeOfDay: 'day',
+                    weather: 'clear',
+                    temperature: 20,
+                    timeProgress: 0
+                };
+                
+                this.zombies = [];
+                this.bullets = [];
+                this.weatherEffects = [];
+                this.score = 0;
+                this.ammo = 30;
+                this.maxAmmo = 30;
+                this.gameRunning = true;
+                
+                this.keys = {};
+                this.mouse = { x: 0, y: 0 };
+                
+                this.init();
+            }
+            
+            init() {
+                this.generateLandscape();
+                this.setupEventListeners();
+                this.updateLandscape();
+                this.gameLoop();
+                this.spawnZombies();
+                this.landscapeTimer();
+            }
+            
+            generateLandscape() {
+                // Generate trees
+                const forest = document.getElementById('forest');
+                const treePositions = [8, 18, 28, 38, 48, 58, 68, 78, 88];
+                
+                treePositions.forEach((position, index) => {
+                    const tree = document.createElement('div');
+                    tree.className = 'tree';
+                    tree.style.left = position + '%';
+                    
+                    const scale = 0.7 + Math.random() * 0.5;
+                    tree.style.transform = `scale(${scale})`;
+                    
+                    const trunk = document.createElement('div');
+                    trunk.className = 'tree-trunk';
+                    
+                    const leaves = document.createElement('div');
+                    leaves.className = 'tree-leaves';
+                    
+                    tree.appendChild(trunk);
+                    tree.appendChild(leaves);
+                    forest.appendChild(tree);
+                });
+
+                // Generate stars
+                const starsContainer = document.getElementById('stars');
+                for (let i = 0; i < 30; i++) {
+                    const star = document.createElement('div');
+                    star.className = 'star';
+                    star.style.left = Math.random() * 100 + '%';
+                    star.style.top = Math.random() * 40 + '%';
+                    star.style.animationDelay = Math.random() * 2 + 's';
+                    starsContainer.appendChild(star);
+                }
+            }
+            
+            setupEventListeners() {
+                document.addEventListener('keydown', (e) => {
+                    this.keys[e.key.toLowerCase()] = true;
+                    if (e.key.toLowerCase() === 'r') {
+                        this.reload();
+                    }
+                });
+                
+                document.addEventListener('keyup', (e) => {
+                    this.keys[e.key.toLowerCase()] = false;
+                });
+                
+                document.addEventListener('mousemove', (e) => {
+                    this.mouse.x = e.clientX;
+                    this.mouse.y = e.clientY;
+                });
+                
+                document.addEventListener('click', (e) => {
+                    if (this.gameRunning) {
+                        this.shoot(e.clientX, e.clientY);
+                    }
+                });
+            }
+            
+            updateLandscape() {
+                this.landscape.timeProgress = (this.landscape.timeProgress + 1) % 300; // 30 second cycles
+                
+                // Determine time of day
+                if (this.landscape.timeProgress < 100) {
+                    this.setTimeOfDay('day');
+                } else if (this.landscape.timeProgress < 150) {
+                    this.setTimeOfDay('sunset');
+                } else if (this.landscape.timeProgress < 250) {
+                    this.setTimeOfDay('night');
+                } else {
+                    this.setTimeOfDay('dawn');
+                }
+                
+                // Weather changes
+                if (Math.random() < 0.05) { // 5% chance each update
+                    const weathers = ['clear', 'rain', 'snow', 'storm'];
+                    const temperatures = [this.landscape.temperature + (Math.random() - 0.5) * 10];
+                    
+                    this.landscape.weather = weathers[Math.floor(Math.random() * weathers.length)];
+                    this.landscape.temperature = Math.max(-20, Math.min(45, temperatures[0]));
+                    
+                    this.updateWeatherEffects();
+                }
+                
+                this.updateLandscapeDisplay();
+            }
+            
+            setTimeOfDay(time) {
+                if (this.landscape.timeOfDay === time) return;
+                
+                this.landscape.timeOfDay = time;
+                const landscape = document.getElementById('landscape');
+                const sun = document.getElementById('sun');
+                const moon = document.getElementById('moon');
+                const stars = document.getElementById('stars');
+                
+                landscape.classList.remove('sunset', 'night', 'storm');
+                
+                switch(time) {
+                    case 'day':
+                    case 'dawn':
+                        sun.style.opacity = '1';
+                        moon.style.opacity = '0';
+                        stars.style.opacity = '0';
+                        break;
+                        
+                    case 'sunset':
+                        landscape.classList.add('sunset');
+                        sun.style.opacity = '0.8';
+                        moon.style.opacity = '0.3';
+                        stars.style.opacity = '0.3';
+                        break;
+                        
+                    case 'night':
+                        landscape.classList.add('night');
+                        sun.style.opacity = '0';
+                        moon.style.opacity = '1';
+                        stars.style.opacity = '1';
+                        break;
+                }
+            }
+            
+            updateWeatherEffects() {
+                // Clear existing effects
+                this.weatherEffects.forEach(effect => {
+                    if (effect.element && effect.element.parentNode) {
+                        effect.element.parentNode.removeChild(effect.element);
+                    }
+                });
+                this.weatherEffects = [];
+                
+                const landscape = document.getElementById('landscape');
+                landscape.classList.remove('storm');
+                
+                // Create new effects
+                if (this.landscape.weather === 'rain' || this.landscape.weather === 'storm') {
+                    if (this.landscape.weather === 'storm') {
+                        landscape.classList.add('storm');
+                    }
+                    
+                    for (let i = 0; i < 40; i++) {
+                        const effect = document.createElement('div');
+                        effect.className = 'weather-effect rain-drop';
+                        effect.style.left = Math.random() * window.innerWidth + 'px';
+                        effect.style.top = Math.random() * window.innerHeight + 'px';
+                        
+                        document.getElementById('gameContainer').appendChild(effect);
+                        this.weatherEffects.push({ element: effect, type: 'rain' });
+                    }
+                } else if (this.landscape.weather === 'snow') {
+                    for (let i = 0; i < 30; i++) {
+                        const effect = document.createElement('div');
+                        effect.className = 'weather-effect snow-flake';
+                        effect.style.left = Math.random() * window.innerWidth + 'px';
+                        effect.style.top = Math.random() * window.innerHeight + 'px';
+                        
+                        document.getElementById('gameContainer').appendChild(effect);
+                        this.weatherEffects.push({ element: effect, type: 'snow' });
+                    }
+                }
+            }
+            
+            updateLandscapeDisplay() {
+                document.getElementById('timeOfDay').textContent = this.landscape.timeOfDay.charAt(0).toUpperCase() + this.landscape.timeOfDay.slice(1);
+                document.getElementById('weather').textContent = this.landscape.weather.charAt(0).toUpperCase() + this.landscape.weather.slice(1);
+                document.getElementById('temperature').textContent = Math.round(this.landscape.temperature) + '°C';
+            }
+            
+            landscapeTimer() {
+                setInterval(() => {
+                    if (this.gameRunning) {
+                        this.updateLandscape();
+                    }
+                }, 100); // Update every 100ms for smooth transitions
+            }
+            
+            movePlayer() {
+                let moveSpeed = this.player.speed;
+                
+                // Climate affects movement
+                if (this.landscape.weather === 'snow' && this.landscape.temperature < 0) {
+                    moveSpeed *= 0.7;
+                } else if (this.landscape.weather === 'rain' || this.landscape.weather === 'storm') {
+                    moveSpeed *= 0.8;
+                } else if (this.landscape.temperature > 35) {
+                    moveSpeed *= 0.9;
+                }
+                
+                // Night vision penalty
+                if (this.landscape.timeOfDay === 'night') {
+                    moveSpeed *= 0.9;
+                }
+                
+                if (this.keys['w'] || this.keys['arrowup']) {
+                    this.player.y = Math.max(0, this.player.y - moveSpeed);
+                }
+                if (this.keys['s'] || this.keys['arrowdown']) {
+                    this.player.y = Math.min(window.innerHeight - 20, this.player.y + moveSpeed);
+                }
+                if (this.keys['a'] || this.keys['arrowleft']) {
+                    this.player.x = Math.max(0, this.player.x - moveSpeed);
+                }
+                if (this.keys['d'] || this.keys['arrowright']) {
+                    this.player.x = Math.min(window.innerWidth - 20, this.player.x + moveSpeed);
+                }
+                
+                const playerEl = document.getElementById('player');
+                playerEl.style.left = this.player.x + 'px';
+                playerEl.style.top = this.player.y + 'px';
+            }
+            
+            spawnZombies() {
+                setInterval(() => {
+                    if (this.gameRunning && this.zombies.length < 12) {
+                        this.createZombie();
+                    }
+                }, 3000 - Math.min(this.score * 10, 2000)); // Spawn faster as score increases
+            }
+            
+            createZombie() {
+                const side = Math.floor(Math.random() * 4);
+                let x, y;
+                
+                switch(side) {
+                    case 0: x = Math.random() * window.innerWidth; y = -20; break;
+                    case 1: x = window.innerWidth + 20; y = Math.random() * window.innerHeight; break;
+                    case 2: x = Math.random() * window.innerWidth; y = window.innerHeight + 20; break;
+                    case 3: x = -20; y = Math.random() * window.innerHeight; break;
+                }
+                
+                const zombie = {
+                    x: x,
+                    y: y,
+                    health: 100,
+                    speed: 1 + Math.random() * 0.5,
+                    element: document.createElement('div')
+                };
+                
+                zombie.element.className = 'zombie';
+                zombie.element.style.left = zombie.x + 'px';
+                zombie.element.style.top = zombie.y + 'px';
+                
+                this.applyClimateToZombie(zombie);
+                
+                document.getElementById('gameContainer').appendChild(zombie.element);
+                this.zombies.push(zombie);
+            }
+            
+            applyClimateToZombie(zombie) {
+                // Remove existing climate classes
+                zombie.element.classList.remove('frozen', 'overheated', 'wet');
+                
+                if (this.landscape.temperature < 0) {
+                    zombie.element.classList.add('frozen');
+                    zombie.speed *= 0.5;
+                } else if (this.landscape.temperature > 35) {
+                    zombie.element.classList.add('overheated');
+                    zombie.speed *= 1.2;
+                } else if (this.landscape.weather === 'rain' || this.landscape.weather === 'storm') {
+                    zombie.element.classList.add('wet');
+                    zombie.speed *= 0.8;
+                }
+                
+                // Night makes zombies slightly more active
+                if (this.landscape.timeOfDay === 'night') {
+                    zombie.speed *= 1.1;
+                }
+            }
+            
+            moveZombies() {
+                this.zombies.forEach(zombie => {
+                    const dx = this.player.x - zombie.x;
+                    const dy = this.player.y - zombie.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance > 0) {
+                        zombie.x += (dx / distance) * zombie.speed;
+                        zombie.y += (dy / distance) * zombie.speed;
+                        
+                        zombie.element.style.left = zombie.x + 'px';
+                        zombie.element.style.top = zombie.y + 'px';
+                    }
+                    
+                    // Check collision with player
+                    if (distance < 20) {
+                        this.player.health -= 0.5;
+                        if (this.player.health <= 0) {
+                            this.gameOver();
+                        }
+                    }
+                });
+            }
+            
+            shoot(targetX, targetY) {
+                if (this.ammo <= 0) return;
+                
+                this.ammo--;
+                
+                const dx = targetX - (this.player.x + 8);
+                const dy = targetY - (this.player.y + 8);
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                const bullet = {
+                    x: this.player.x + 8,
+                    y: this.player.y + 8,
+                    vx: (dx / distance) * 6,
+                    vy: (dy / distance) * 6,
+                    element: document.createElement('div')
+                };
+                
+                bullet.element.className = 'bullet';
+                bullet.element.style.left = bullet.x + 'px';
+                bullet.element.style.top = bullet.y + 'px';
+                
+                document.getElementById('gameContainer').appendChild(bullet.element);
+                this.bullets.push(bullet);
+            }
+            
+            moveBullets() {
+                this.bullets.forEach((bullet, bulletIndex) => {
+                    bullet.x += bullet.vx;
+                    bullet.y += bullet.vy;
+                    
+                    bullet.element.style.left = bullet.x + 'px';
+                    bullet.element.style.top = bullet.y + 'px';
+                    
+                    // Remove bullet if off screen
+                    if (bullet.x < 0 || bullet.x > window.innerWidth || 
+                        bullet.y < 0 || bullet.y > window.innerHeight) {
+                        bullet.element.remove();
+                        this.bullets.splice(bulletIndex, 1);
+                        return;
+                    }
+                    
+                    // Check collision with zombies
+                    this.zombies.forEach((zombie, zombieIndex) => {
+                        const dx = bullet.x - zombie.x;
+                        const dy = bullet.y - zombie.y;
+                        const distance = Math.sqrt(dx * dx + dy * dy);
+                        
+                        if (distance < 12) {
+                            bullet.element.remove();
+                            zombie.element.remove();
+                            this.bullets.splice(bulletIndex, 1);
+                            this.zombies.splice(zombieIndex, 1);
+                            
+                            this.score += 10;
+                        }
+                    });
+                });
+            }
+            
+            reload() {
+                this.ammo = this.maxAmmo;
+            }
+            
+            updateHUD() {
+                document.getElementById('health').textContent = Math.max(0, Math.round(this.player.health));
+                document.getElementById('score').textContent = this.score;
+                document.getElementById('zombieCount').textContent = this.zombies.length;
+                document.getElementById('ammo').textContent = this.ammo;
+            }
+            
+            gameLoop() {
+                if (!this.gameRunning) return;
+                
+                this.movePlayer();
+                this.moveZombies();
+                this.moveBullets();
+                this.updateHUD();
+                
+                requestAnimationFrame(() => this.gameLoop());
+            }
+            
+            gameOver() {
+                this.gameRunning = false;
+                document.getElementById('finalScore').textContent = this.score;
+                document.getElementById('gameOver').style.display = 'block';
+            }
+        }
+        
+        let game;
+        
+        function startGame() {
+            game = new LandscapeZombieGame();
+        }
+        
+        function restartGame() {
+            // Clean up existing game
+            const bullets = document.querySelectorAll('.bullet');
+            const zombies = document.querySelectorAll('.zombie');
+            const weatherEffects = document.querySelectorAll('.weather-effect');
+            
+            bullets.forEach(bullet => bullet.remove());
+            zombies.forEach(zombie => zombie.remove());
+            weatherEffects.forEach(effect => effect.remove());
+            
+            document.getElementById('gameOver').style.display = 'none';
+            startGame();
+        }
+        
+        // Start the game when page loads
+        window.addEventListener('load', startGame);
+    </script>
+</body>
+</html>
